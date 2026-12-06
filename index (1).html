@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QCN SCRIPT</title>
+<style>
+:root{--bg:#0d0f12;--surface:#15181d;--surface-hover:#1b1f25;--line:#292e36;--text:#eceff3;--muted:#929aa6;--accent:#8a9bb5;--accent-strong:#b7c6dc}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:rgba(13,15,18,.96);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}
+.wrap{width:min(1080px,92%);margin:auto}.top{display:flex;align-items:center;justify-content:space-between;padding:17px 0}
+.brand{font-weight:850;letter-spacing:1.1px;font-size:19px}.brand span{color:var(--accent-strong)}
+a{color:inherit;text-decoration:none}.topnav{color:var(--muted);font-size:13px;letter-spacing:.2px}
+main{padding:42px 0 76px}.intro{padding:20px 0 15px;max-width:720px}.eyebrow{color:var(--accent-strong);font-size:11px;letter-spacing:1.8px;font-weight:750;text-transform:uppercase}
+h1{font-size:clamp(29px,5vw,42px);line-height:1.16;letter-spacing:-1.2px;margin:10px 0 9px;font-weight:760}p{color:var(--muted);margin:0}
+.search{width:100%;background:#12151a;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:13px 15px;font-size:14px;margin:23px 0 25px;outline:none}.search:focus{border-color:#66758b}
+h2{font-size:16px;letter-spacing:.1px;margin:29px 0 13px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:17px;transition:background .15s,border-color .15s}.card:hover{background:var(--surface-hover);border-color:#46505e}
+.game{font-weight:700;font-size:16px}.count{font-size:12px;color:var(--muted);margin-top:4px}.script-title{font-weight:700;font-size:16px;margin-bottom:4px}.desc{font-size:13px;color:var(--muted);min-height:38px;margin-bottom:12px}
+.btn{border:1px solid #46505e;border-radius:7px;padding:8px 12px;background:#252c36;color:#e7edf5;font-size:13px;font-weight:650;cursor:pointer}.btn:hover{background:#303a48}.btn:disabled{opacity:.5}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.hidden{display:none!important}.code{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b0d10;border:1px solid var(--line);padding:13px;border-radius:7px;color:#cbd3df;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:230px;overflow:auto;margin:12px 0}
+.back{color:var(--accent-strong);display:inline-block;margin-bottom:17px;font-size:13px}.empty{border:1px dashed #343b45;border-radius:9px;padding:22px;color:var(--muted);grid-column:1/-1}
+footer{border-top:1px solid var(--line);padding:21px 0;color:#727b88;font-size:12px}
+@media(max-width:600px){main{padding-top:27px}.top{padding:14px 0}.grid{grid-template-columns:1fr}.intro{padding-top:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="./">QCN <span>SCRIPT</span></a><div class="topnav">SCRIPT LIBRARY</div></div></header>
+<main class="wrap">
+<section id="home">
+ <div class="intro"><div class="eyebrow">QCN SCRIPT LIBRARY</div><h1>Scripts, organised by game.</h1><p>Browse available scripts and copy the code you need.</p></div>
+ <input id="search" class="search" placeholder="Search games or scripts..." autocomplete="off">
+ <h2>Browse games</h2><div id="sections" class="grid"></div>
+</section>
+<section id="detail" class="hidden">
+ <a href="#" id="back" class="back">← All sections</a><div class="eyebrow">GAME LIBRARY</div><h1 id="sectionTitle"></h1><p id="sectionDesc"></p>
+ <div id="scripts" class="grid"></div>
+</section>
+</main>
+<footer><div class="wrap">QCN SCRIPT · Use scripts responsibly.</div></footer>
+<script>
+let DATA={sections:[],scripts:[]};
+function load(){return DATA}
+async function refresh(){
+ try{const r=await fetch('/api/data',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+ if(JSON.stringify(j)===JSON.stringify(DATA))return;DATA=j;return true}catch{}
+}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let data=load(), active='';
+const home=document.getElementById('home'),detail=document.getElementById('detail');
+function renderSections(filter=''){
+ data=load();let q=filter.toLowerCase();
+ let items=data.sections.filter(s=>(s.name+' '+s.description).toLowerCase().includes(q));
+ document.getElementById('sections').innerHTML=items.length?items.map(s=>{
+ let n=data.scripts.filter(x=>x.sectionId===s.id).length;
+ return `<button class="card" style="text-align:left;color:inherit;cursor:pointer" data-open="${safe(s.id)}"><div class="game">${safe(s.name)}</div><div class="count">${n} script${n===1?'':'s'} · Open section →</div></button>`
+ }).join(''):'<div class="empty">No sections found.</div>';
+ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openSection(b.dataset.open));
+}
+function openSection(id){
+ data=load();let s=data.sections.find(x=>x.id===id);if(!s)return;
+ active=id;home.classList.add('hidden');detail.classList.remove('hidden');
+ document.getElementById('sectionTitle').textContent=s.name;
+ document.getElementById('sectionDesc').textContent=s.description||'';
+ let list=data.scripts.filter(x=>x.sectionId===id);
+ document.getElementById('scripts').innerHTML=list.length?list.map(x=>`
+ <article class="card"><div class="script-title">${safe(x.name)}</div><div class="desc">${safe(x.description||'')}</div>
+ <button class="btn secondary" data-view="${safe(x.id)}">View script</button>
+ <div id="code-${safe(x.id)}" class="hidden"><pre class="code">${safe(x.code)}</pre><button class="btn" data-copy="${safe(x.id)}">Copy script</button></div></article>`).join(''):'<div class="empty">No scripts published in this section yet.</div>';
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>document.getElementById('code-'+b.dataset.view).classList.toggle('hidden'));
+ document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+ let item=load().scripts.find(x=>x.id===b.dataset.copy);if(!item)return;
+ try{await navigator.clipboard.writeText(item.code);b.textContent='Copied!';setTimeout(()=>b.textContent='Copy script',1400)}
+ catch{alert('Copy was blocked by the browser. Select and copy the code manually.')}
+ });
+}
+document.getElementById('back').onclick=e=>{e.preventDefault();detail.classList.add('hidden');home.classList.remove('hidden');renderSections(document.getElementById('search').value)};
+document.getElementById('search').oninput=e=>{if(!detail.classList.contains('hidden')){detail.classList.add('hidden');home.classList.remove('hidden')}renderSections(e.target.value)};
+async function sync(){
+ if(!(await refresh()))return;
+ if(detail.classList.contains('hidden'))renderSections(document.getElementById('search').value);
+ else if(!document.querySelector('#scripts [id^=code-]:not(.hidden)'))openSection(active);
+}
+sync().then(()=>renderSections());
+setInterval(sync,8000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+</script>
+</body></html>
